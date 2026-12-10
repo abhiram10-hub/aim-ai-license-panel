@@ -1,0 +1,164 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIM AI | ELITE HACKERS</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+ min-height:100vh;display:flex;align-items:center;justify-content:center;
+ overflow-x:hidden;padding:22px;color:white;
+ font-family:'Rajdhani',sans-serif;background:#070711;
+}
+#particles{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.glow{position:fixed;width:280px;height:280px;border-radius:50%;filter:blur(100px);opacity:.35;animation:float 7s infinite alternate;pointer-events:none}
+.one{background:#852aff;top:-100px;left:-80px}
+.two{background:#00d9ff;bottom:-120px;right:-80px;animation-delay:2s}
+@keyframes float{to{transform:translate(60px,50px)}}
+.panel{
+ position:relative;z-index:2;width:100%;max-width:390px;padding:32px 25px 25px;
+ text-align:center;border-radius:25px;border:1px solid #8654c9;
+ background:rgba(13,12,29,.94);
+ box-shadow:0 0 25px #8b35ff55,inset 0 0 25px #6025aa18;
+ animation:appear 1s ease both,cardGlow 4s infinite alternate;
+}
+@keyframes appear{from{opacity:0;transform:translateY(35px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes cardGlow{to{box-shadow:0 0 38px #00d9ff55}}
+.logo-wrap{
+ width:112px;height:112px;margin:0 auto 16px;display:flex;
+ align-items:center;justify-content:center;border-radius:50%;
+ border:2px solid #a45cff;box-shadow:0 0 18px #a45cff,0 0 35px #7135d988;
+ animation:pulse 2.5s infinite;
+}
+.logo{width:94px;height:94px;object-fit:contain;border-radius:50%}
+@keyframes pulse{50%{box-shadow:0 0 28px #00dcff,0 0 48px #00dcff66;transform:scale(1.04)}}
+h1{
+ font-family:'Orbitron',sans-serif;font-size:35px;font-weight:800;letter-spacing:5px;
+ background:linear-gradient(90deg,#c18aff,#48eaff,#ffbd60);
+ background-size:200% auto;color:transparent;background-clip:text;
+ -webkit-background-clip:text;animation:flow 4s linear infinite;
+}
+@keyframes flow{to{background-position:200% center}}
+.elite-access{
+ margin-top:9px;color:#d4a6ff;font-family:'Orbitron',sans-serif;
+ font-size:14px;letter-spacing:4px;text-shadow:0 0 12px #a64dff;
+ animation:eliteGlow 2s infinite alternate;
+}
+@keyframes eliteGlow{to{text-shadow:0 0 20px #c45cff;color:#fff}}
+.subtitle{margin:12px 0 25px;font-size:12px;letter-spacing:4px;color:#aaa4c9}
+.status{
+ display:inline-block;margin-bottom:22px;padding:6px 15px;
+ border:1px solid #27e9b4;border-radius:30px;color:#27e9b4;
+ font-size:12px;letter-spacing:2px;box-shadow:0 0 12px #27e9b433;
+}
+.status:before{content:"● ";animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+input{
+ width:100%;padding:16px;margin-bottom:18px;text-align:center;color:white;
+ font-family:'Rajdhani',sans-serif;font-size:17px;letter-spacing:1px;
+ background:#111020;border:1px solid #59417f;border-radius:12px;outline:none;
+ transition:.3s;
+}
+input:focus{border-color:#35dcff;box-shadow:0 0 18px #35dcff66}
+input::placeholder{color:#85809f}
+.verify{
+ width:100%;padding:16px;border:0;border-radius:12px;color:white;
+ font-family:'Orbitron',sans-serif;font-size:13px;font-weight:bold;
+ letter-spacing:2px;cursor:pointer;
+ background:linear-gradient(90deg,#7936dc,#00bcd8,#7936dc);
+ background-size:200% auto;box-shadow:0 0 18px #7936dc66;
+ animation:buttonFlow 4s linear infinite;transition:.3s;
+}
+@keyframes buttonFlow{to{background-position:200% center}}
+.verify:active{transform:scale(.97)}
+.note{margin-top:15px;color:#85809f;font-size:12px;letter-spacing:2px}
+hr{border:0;height:1px;margin:25px 0 20px;background:linear-gradient(90deg,transparent,#7653a8,transparent)}
+.links{display:flex;gap:12px}
+.links a{
+ flex:1;padding:14px 5px;text-decoration:none;color:white;font-size:15px;
+ font-weight:700;letter-spacing:1px;border-radius:10px;transition:.3s;
+}
+.links a:hover{transform:translateY(-4px);filter:brightness(1.3)}
+.getkey{background:linear-gradient(100deg,#7431cf,#a13de1);box-shadow:0 0 15px #8b35ff55}
+.channel{background:linear-gradient(100deg,#087cae,#13c4d8);box-shadow:0 0 15px #00c9e955}
+.footer{margin-top:22px;color:#aaa0c8;font-size:11px;letter-spacing:2px}
+</style>
+</head>
+
+<body>
+<canvas id="particles"></canvas>
+<div class="glow one"></div>
+<div class="glow two"></div>
+
+<div class="panel">
+ <div class="logo-wrap">
+  <img class="logo" src="IMG_20261211_011706_128.jpg" alt="Elite Hackers Logo">
+ </div>
+
+ <h1>AIM AI</h1>
+ <p class="elite-access">ELITE HACKERS</p>
+ <p class="subtitle">PREMIUM LICENSE PANEL</p>
+
+ <div class="status">SYSTEM ONLINE</div>
+
+ <input type="text" placeholder="Enter your license key" autocomplete="off">
+
+ <button class="verify" onclick="alert('License verification will be connected soon.')">
+  VERIFY LICENSE
+ </button>
+
+ <p class="note">SECURE LICENSE ACCESS</p>
+ <hr>
+
+ <div class="links">
+  <a class="getkey" href="https://t.me/Elitehackerrs" target="_blank" rel="noopener">GET KEY</a>
+  <a class="channel" href="https://t.me/playelitehackers" target="_blank" rel="noopener">CHANNEL</a>
+ </div>
+
+ <p class="footer">POWERED BY ELITE HACKERS</p>
+</div>
+
+<script>
+const canvas=document.getElementById("particles");
+const ctx=canvas.getContext("2d");
+let particles=[];
+
+function resize(){
+ canvas.width=window.innerWidth;
+ canvas.height=window.innerHeight;
+ particles=[];
+ let count=Math.min(45,Math.floor(window.innerWidth/9));
+ for(let i=0;i<count;i++){
+  particles.push({
+   x:Math.random()*canvas.width,
+   y:Math.random()*canvas.height,
+   size:Math.random()*2+0.5,
+   speed:Math.random()*0.5+0.15,
+   alpha:Math.random()*0.7+0.2
+  });
+ }
+}
+function animate(){
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ particles.forEach(p=>{
+  p.y-=p.speed;
+  if(p.y<0){p.y=canvas.height;p.x=Math.random()*canvas.width}
+  ctx.beginPath();
+  ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+  ctx.fillStyle=`rgba(125,170,255,${p.alpha})`;
+  ctx.shadowBlur=10;
+  ctx.shadowColor="#9c55ff";
+  ctx.fill();
+ });
+ requestAnimationFrame(animate);
+}
+window.addEventListener("resize",resize);
+resize();
+animate();
+</script>
+</body>
+</html>
