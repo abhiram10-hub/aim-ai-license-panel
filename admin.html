@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Owner Panel | ELITE HACKERS</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{min-height:100vh;padding:18px;color:#fff;font-family:'Rajdhani',sans-serif;background:#070711}
+.wrap{max-width:520px;margin:0 auto}
+.card{background:rgba(13,12,29,.94);border:1px solid #8654c9;border-radius:18px;padding:20px;margin-bottom:16px;box-shadow:0 0 22px #8b35ff44}
+h1{font-family:'Orbitron',sans-serif;font-size:22px;letter-spacing:3px;text-align:center;
+ background:linear-gradient(90deg,#c18aff,#48eaff,#ffbd60);color:transparent;-webkit-background-clip:text;background-clip:text}
+.sub{text-align:center;color:#d4a6ff;font-size:12px;letter-spacing:3px;margin:6px 0 4px}
+h2{font-family:'Orbitron',sans-serif;font-size:13px;letter-spacing:2px;color:#48eaff;margin-bottom:12px}
+label{display:block;font-size:13px;color:#aaa4c9;margin:10px 0 5px}
+input,select{width:100%;padding:13px;color:#fff;font-family:'Rajdhani',sans-serif;font-size:16px;
+ background:#111020;border:1px solid #59417f;border-radius:10px;outline:none}
+input:focus,select:focus{border-color:#35dcff}
+.btn{width:100%;margin-top:14px;padding:14px;border:0;border-radius:10px;color:#fff;cursor:pointer;
+ font-family:'Orbitron',sans-serif;font-size:12px;font-weight:700;letter-spacing:2px;
+ background:linear-gradient(90deg,#7936dc,#00bcd8)}
+.btn:disabled{opacity:.6}
+.small{padding:8px 10px;margin:0;width:auto;font-size:10px;letter-spacing:1px}
+.ghost{background:#1b1930;border:1px solid #59417f}
+.danger{background:#5a1830;border:1px solid #ff5c7a}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.msg{margin-top:12px;font-size:14px;min-height:18px}
+.msg.ok{color:#27e9b4}.msg.bad{color:#ff5c7a}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;color:#aaa4c9;font-size:13px}
+.out{margin-top:12px;padding:12px;background:#111020;border-radius:10px;font-family:monospace;font-size:14px;
+ word-break:break-all;white-space:pre-wrap;display:none}
+.key{border:1px solid #2c2650;border-radius:12px;padding:12px;margin-top:10px;background:#0e0d1c}
+.key b{font-family:monospace;font-size:15px;word-break:break-all}
+.meta{font-size:13px;color:#aaa4c9;margin:4px 0 10px}
+.tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700;margin-left:6px}
+.t-on{color:#27e9b4;border:1px solid #27e9b4}.t-off{color:#ff5c7a;border:1px solid #ff5c7a}.t-exp{color:#ffbd60;border:1px solid #ffbd60}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.hidden{display:none}
+.filter{display:flex;gap:8px;margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+ <div class="card">
+  <h1>AIM AI</h1>
+  <p class="sub">ELITE HACKERS · OWNER PANEL</p>
+ </div>
+
+ <!-- LOGIN -->
+ <div id="loginBox" class="card hidden">
+  <h2>OWNER LOGIN</h2>
+  <label>Email</label>
+  <input id="email" type="email" autocomplete="username">
+  <label>Password</label>
+  <input id="password" type="password" autocomplete="current-password">
+  <button id="loginBtn" class="btn">LOG IN</button>
+  <p id="loginMsg" class="msg"></p>
+ </div>
+
+ <!-- DASHBOARD -->
+ <div id="dash" class="hidden">
+  <div class="top">
+   <span id="who"></span>
+   <button id="logoutBtn" class="btn small ghost">LOG OUT</button>
+  </div>
+
+  <div class="card">
+   <h2>GENERATE KEYS</h2>
+   <div class="row">
+    <div>
+     <label>Duration</label>
+     <select id="duration">
+      <option value="1">1 Day</option>
+      <option value="3">3 Days</option>
+      <option value="7">7 Days</option>
+      <option value="30" selected>30 Days</option>
+      <option value="lifetime">Lifetime</option>
+     </select>
+    </div>
+    <div>
+     <label>How many</label>
+     <input id="count" type="number" min="1" max="50" value="1">
+    </div>
+   </div>
+   <button id="genBtn" class="btn">GENERATE</button>
+   <p id="genMsg" class="msg"></p>
+   <div id="genOut" class="out"></div>
+   <button id="copyBtn" class="btn small ghost hidden" style="margin-top:10px">COPY KEYS</button>
+  </div>
+
+  <div class="card">
+   <h2>ALL KEYS <span id="total" style="color:#aaa4c9"></span></h2>
+   <div class="filter">
+    <input id="search" placeholder="Search key" autocapitalize="characters">
+    <button id="refreshBtn" class="btn small ghost">REFRESH</button>
+   </div>
+   <p id="listMsg" class="msg"></p>
+   <div id="list"></div>
+  </div>
+ </div>
+
+ <!-- NOT OWNER -->
+ <div id="denied" class="card hidden">
+  <h2>NO ACCESS</h2>
+  <p class="meta">This account is not the owner account.</p>
+  <button id="logoutBtn2" class="btn ghost">LOG OUT</button>
+ </div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut }
+  from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+import { getFirestore, collection, doc, getDoc, getDocs, writeBatch, updateDoc, deleteDoc, Timestamp }
+  from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDVMBnPcoYhPETcWdumwOapeCL4CL9KkpQ",
+  authDomain: "aim-key-panel.firebaseapp.com",
+  projectId: "aim-key-panel",
+  storageBucket: "aim-key-panel.firebasestorage.app",
+  messagingSenderId: "924992222369",
+  appId: "1:924992222369:web:4d9024327ee31d1fd0ece0"
+};
+
+// Only used to choose which screen to show. The real protection is in Firestore rules.
+const OWNER_UID = "5zxeAoPYL6TJuaRyDdLCZR9pQJa2";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const $ = id => document.getElementById(id);
+let allKeys = [];
+
+function msg(el, text, type){ el.textContent = text; el.className = "msg " + (type || ""); }
+function show(id){ ["loginBox","dash","denied"].forEach(x => $(x).classList.toggle("hidden", x !== id)); }
+
+/* ---------- LOGIN ---------- */
+onAuthStateChanged(auth, user => {
+  if (!user){ show("loginBox"); return; }
+  if (user.uid !== OWNER_UID){ show("denied"); return; }
+  $("who").textContent = user.email;
+  show("dash");
+  loadKeys();
+});
+
+$("loginBtn").onclick = async () => {
+  const email = $("email").value.trim(), pass = $("password").value;
+  if (!email || !pass){ msg($("loginMsg"), "Enter email and password.", "bad"); return; }
+  $("loginBtn").disabled = true;
+  try {
+    await signInWithEmailAndPassword(auth, email, pass);
+    $("password").value = "";
+    msg($("loginMsg"), "");
+  } catch (e){
+    msg($("loginMsg"), "Login failed. Check email and password.", "bad");
+  } finally { $("loginBtn").disabled = false; }
+};
+$("logoutBtn").onclick = () => signOut(auth);
+$("logoutBtn2").onclick = () => signOut(auth);
+
+/* ---------- GENERATE ---------- */
+const CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I to avoid confusion
+function randomKey(){
+  const bytes = new Uint32Array(12);
+  crypto.getRandomValues(bytes);
+  let s = "";
+  for (let i = 0; i < 12; i++){
+    s += CHARS[bytes[i] % CHARS.length];
+    if (i === 3 || i === 7) s += "-";
+  }
+  return "AIM-" + s; // e.g. AIM-K7QX-M2PA-9TRD
+}
+
+$("genBtn").onclick = async () => {
+  const dur = $("duration").value;
+  const count = Math.max(1, Math.min(50, parseInt($("count").value) || 1));
+  $("genBtn").disabled = true;
+  msg($("genMsg"), "Generating...");
+  try {
+    const now = new Date();
+    const expires = dur === "lifetime" ? null
+      : Timestamp.fromDate(new Date(now.getTime() + Number(dur) * 86400000));
+    const label = dur === "lifetime" ? "Lifetime" : (dur === "1" ? "1 Day" : dur + " Days");
+
+    const batch = writeBatch(db);
+    const made = [];
+    while (made.length < count){
+      const k = randomKey();
+      if (made.includes(k)) continue;
+      const exists = await getDoc(doc(db, "Keys", k));
+      if (exists.exists()) continue;
+      made.push(k);
+      batch.set(doc(db, "Keys", k), {
+        key: k,                 // must match the document ID (required by rules)
+        active: true,
+        duration: label,
+        expiresAt: expires,     // null = lifetime
+        createdAt: Timestamp.fromDate(now),
+        createdBy: auth.currentUser.uid
+      });
+    }
+    await batch.commit();
+    $("genOut").textContent = made.join("\n");
+    $("genOut").style.display = "block";
+    $("copyBtn").classList.remove("hidden");
+    msg($("genMsg"), made.length + " key(s) created (" + label + ").", "ok");
+    loadKeys();
+  } catch (e){
+    console.error(e);
+    msg($("genMsg"), "Could not create keys: " + (e.code || e.message), "bad");
+  } finally { $("genBtn").disabled = false; }
+};
+
+$("copyBtn").onclick = async () => {
+  try { await navigator.clipboard.writeText($("genOut").textContent); msg($("genMsg"), "Copied.", "ok"); }
+  catch { msg($("genMsg"), "Long-press the keys to copy them.", "bad"); }
+};
+
+/* ---------- LIST ---------- */
+function fmt(ts){
+  if (!ts || typeof ts.toDate !== "function") return "Lifetime";
+  return ts.toDate().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+}
+
+async function loadKeys(){
+  msg($("listMsg"), "Loading...");
+  try {
+    const snap = await getDocs(collection(db, "Keys"));
+    allKeys = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    allKeys.sort((a,b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+    msg($("listMsg"), "");
+    render();
+  } catch (e){
+    console.error(e);
+    msg($("listMsg"), "Could not load keys: " + (e.code || e.message), "bad");
+  }
+}
+
+function render(){
+  const q = $("search").value.trim().toUpperCase();
+  const list = $("list");
+  list.innerHTML = "";
+  const shown = allKeys.filter(k => !q || k.id.toUpperCase().includes(q));
+  $("total").textContent = "(" + allKeys.length + ")";
+  if (!shown.length){ list.innerHTML = '<p class="meta">No keys found.</p>'; return; }
+
+  shown.forEach(k => {
+    const expired = k.expiresAt?.toDate && k.expiresAt.toDate() <= new Date();
+    const box = document.createElement("div");
+    box.className = "key";
+
+    const title = document.createElement("div");
+    const b = document.createElement("b"); b.textContent = k.id;
+    const tag = document.createElement("span");
+    if (expired){ tag.className = "tag t-exp"; tag.textContent = "EXPIRED"; }
+    else if (k.active === true){ tag.className = "tag t-on"; tag.textContent = "ACTIVE"; }
+    else { tag.className = "tag t-off"; tag.textContent = "OFF"; }
+    title.append(b, tag);
+
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    meta.textContent = (k.duration || "-") + " · Expires: " + fmt(k.expiresAt);
+
+    const act = document.createElement("div");
+    act.className = "actions";
+
+    const tBtn = document.createElement("button");
+    tBtn.className = "btn small ghost";
+    tBtn.textContent = k.active === true ? "DEACTIVATE" : "ACTIVATE";
+    tBtn.onclick = async () => {
+      tBtn.disabled = true;
+      try { await updateDoc(doc(db, "Keys", k.id), { active: !(k.active === true) }); await loadKeys(); }
+      catch (e){ msg($("listMsg"), "Update failed: " + (e.code || e.message), "bad"); tBtn.disabled = false; }
+    };
+
+    const cBtn = document.createElement("button");
+    cBtn.className = "btn small ghost";
+    cBtn.textContent = "COPY";
+    cBtn.onclick = () => navigator.clipboard.writeText(k.id).then(() => { cBtn.textContent = "COPIED"; });
+
+    const dBtn = document.createElement("button");
+    dBtn.className = "btn small danger";
+    dBtn.textContent = "DELETE";
+    dBtn.onclick = async () => {
+      if (!confirm("Delete " + k.id + "? This cannot be undone.")) return;
+      dBtn.disabled = true;
+      try { await deleteDoc(doc(db, "Keys", k.id)); await loadKeys(); }
+      catch (e){ msg($("listMsg"), "Delete failed: " + (e.code || e.message), "bad"); dBtn.disabled = false; }
+    };
+
+    act.append(tBtn, cBtn, dBtn);
+    box.append(title, meta, act);
+    list.append(box);
+  });
+}
+
+$("search").oninput = render;
+$("refreshBtn").onclick = loadKeys;
+</script>
+</body>
+</html>
