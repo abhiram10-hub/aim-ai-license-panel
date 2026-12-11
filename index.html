@@ -105,9 +105,9 @@ hr{border:0;height:1px;margin:25px 0 20px;background:linear-gradient(90deg,trans
 
  <div class="status">SYSTEM ONLINE</div>
 
- <input type="text" placeholder="Enter your license key" autocomplete="off">
+ <input type="text" id="licenseKey" placeholder="Enter your license key" autocomplete="off">
 
- <button class="verify" onclick="alert('License verification will be connected soon.')">
+ <button class="verify" onclick="verifyLicense()">
   VERIFY LICENSE
  </button>
 
@@ -159,6 +159,63 @@ function animate(){
 window.addEventListener("resize",resize);
 resize();
 animate();
+</script>
+ 
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+import {
+  getFirestore,
+  doc,
+  getDoc
+} from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDVMBnPcoYhPETcWdumwOapeCL4CL9KkpQ",
+  authDomain: "aim-key-panel.firebaseapp.com",
+  projectId: "aim-key-panel",
+  storageBucket: "aim-key-panel.firebasestorage.app",
+  messagingSenderId: "924992222369",
+  appId: "1:924992222369:web:4d9024327ee31d1fd0ece0"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+window.verifyLicense = async function () {
+  const key = document.getElementById("licenseKey").value.trim();
+
+  if (!key) {
+    alert("Please enter your license key.");
+    return;
+  }
+
+  try {
+    const ref = doc(db, "Keys", key);
+    const snap = await getDoc(ref);
+
+    if (!snap.exists()) {
+      alert("Invalid License Key");
+      return;
+    }
+
+    const data = snap.data();
+
+    if (data.active !== true) {
+      alert("License is inactive.");
+      return;
+    }
+
+    if (data.expiresAt && data.expiresAt.toDate() < new Date()) {
+      alert("License has expired.");
+      return;
+    }
+
+    alert("License Verified Successfully!");
+  } catch (error) {
+    console.error(error);
+    alert("Verification failed. Please try again.");
+  }
+};
 </script>
 </body>
 </html>
