@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Seller Panel | ELITE HACKERS</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{min-height:100vh;padding:18px;color:#fff;font-family:'Rajdhani',sans-serif;background:#070711}
+.wrap{max-width:520px;margin:0 auto}
+.card{background:rgba(13,12,29,.94);border:1px solid #8654c9;border-radius:18px;padding:20px;margin-bottom:16px;box-shadow:0 0 22px #8b35ff44}
+h1{font-family:'Orbitron',sans-serif;font-size:22px;letter-spacing:3px;text-align:center;
+ background:linear-gradient(90deg,#c18aff,#48eaff,#ffbd60);color:transparent;-webkit-background-clip:text;background-clip:text}
+.sub{text-align:center;color:#d4a6ff;font-size:12px;letter-spacing:3px;margin-top:6px}
+h2{font-family:'Orbitron',sans-serif;font-size:13px;letter-spacing:2px;color:#48eaff;margin-bottom:12px}
+label{display:block;font-size:13px;color:#aaa4c9;margin:10px 0 5px}
+input,select{width:100%;padding:13px;color:#fff;font-family:'Rajdhani',sans-serif;font-size:16px;
+ background:#111020;border:1px solid #59417f;border-radius:10px;outline:none}
+input:focus,select:focus{border-color:#35dcff}
+.btn{width:100%;margin-top:14px;padding:14px;border:0;border-radius:10px;color:#fff;cursor:pointer;
+ font-family:'Orbitron',sans-serif;font-size:12px;font-weight:700;letter-spacing:2px;
+ background:linear-gradient(90deg,#7936dc,#00bcd8)}
+.btn:disabled{opacity:.6}
+.small{padding:8px 10px;margin:0;width:auto;font-size:10px;letter-spacing:1px}
+.ghost{background:#1b1930;border:1px solid #59417f}
+.danger{background:#5a1830;border:1px solid #ff5c7a}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.msg{margin-top:12px;font-size:14px;min-height:18px}
+.msg.ok{color:#27e9b4}.msg.bad{color:#ff5c7a}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;color:#aaa4c9;font-size:13px;gap:10px}
+.out{margin-top:12px;padding:12px;background:#111020;border-radius:10px;font-family:monospace;font-size:14px;
+ word-break:break-all;white-space:pre-wrap;display:none}
+.item{border:1px solid #2c2650;border-radius:12px;padding:12px;margin-top:10px;background:#0e0d1c}
+.item b{font-family:monospace;font-size:15px;word-break:break-all}
+.meta{font-size:13px;color:#aaa4c9;margin:4px 0 10px;word-break:break-all}
+.tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700;margin-left:6px}
+.t-on{color:#27e9b4;border:1px solid #27e9b4}.t-off{color:#ff5c7a;border:1px solid #ff5c7a}.t-exp{color:#ffbd60;border:1px solid #ffbd60}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.hidden{display:none!important}
+.filter{display:flex;gap:8px;margin-bottom:6px}
+.warn{font-size:13px;color:#ffbd60;margin-top:8px}
+</style>
+<link rel="manifest" href="manifest-seller.json">
+<meta name="theme-color" content="#070711">
+<link rel="icon" href="icon-seller-192.png">
+<link rel="apple-touch-icon" href="icon-seller-192.png">
+</head>
+<body>
+<div class="wrap">
+
+ <div class="card">
+  <h1>AIM AI</h1>
+  <p class="sub">ELITE HACKERS · <span id="panelLabel">PANEL</span></p>
+ </div>
+
+ <!-- LOGIN -->
+ <div id="loginBox" class="card hidden">
+  <h2>LOGIN</h2>
+  <label>Email</label>
+  <input id="email" type="email" autocomplete="username">
+  <label>Password</label>
+  <input id="password" type="password" autocomplete="current-password">
+  <button id="loginBtn" class="btn">LOG IN</button>
+  <p id="loginMsg" class="msg"></p>
+ </div>
+
+ <!-- DASHBOARD -->
+ <div id="dash" class="hidden">
+  <div class="top">
+   <span id="who"></span>
+   <button id="logoutBtn" class="btn small ghost">LOG OUT</button>
+  </div>
+
+  <!-- OWNER ONLY: sellers -->
+  <div class="card ownerOnly">
+   <h2>CREATE SELLER ACCOUNT</h2>
+   <label>Seller name</label>
+   <input id="rName" placeholder="e.g. Rahul">
+   <button id="genCred" class="btn ghost">AUTO-FILL EMAIL &amp; PASSWORD</button>
+   <label>Login email</label>
+   <input id="rEmail" placeholder="seller email">
+   <label>Password (min 8)</label>
+   <input id="rPass" placeholder="password">
+   <label>Account validity</label>
+   <select id="rValid">
+    <option value="1">1 Month</option>
+    <option value="3">3 Months</option>
+    <option value="5">5 Months</option>
+    <option value="12">1 Year</option>
+    <option value="lifetime">Lifetime</option>
+   </select>
+   <button id="createSeller" class="btn">CREATE SELLER</button>
+   <p id="sellerMsg" class="msg"></p>
+   <div id="sellerOut" class="out"></div>
+   <button id="copySeller" class="btn small ghost hidden" style="margin-top:10px">COPY LOGIN DETAILS</button>
+   <p class="warn">Copy the password now. It cannot be shown again.</p>
+  </div>
+
+  <div class="card ownerOnly">
+   <h2>SELLERS <span id="sTotal" style="color:#aaa4c9"></span></h2>
+   <p id="sListMsg" class="msg"></p>
+   <div id="sList"></div>
+  </div>
+
+  <!-- EVERYONE: generate -->
+  <div class="card">
+   <h2>GENERATE KEYS</h2>
+   <div class="row">
+    <div>
+     <label>Duration</label>
+     <select id="duration">
+      <option value="1">1 Day</option>
+      <option value="3">3 Days</option>
+      <option value="7">7 Days</option>
+      <option value="30" selected>30 Days</option>
+      <option value="lifetime">Lifetime</option>
+     </select>
+    </div>
+    <div>
+     <label>How many</label>
+     <input id="count" type="number" min="1" max="50" value="1">
+    </div>
+   </div>
+   <button id="genBtn" class="btn">GENERATE</button>
+   <p id="genMsg" class="msg"></p>
+   <div id="genOut" class="out"></div>
+   <button id="copyBtn" class="btn small ghost hidden" style="margin-top:10px">COPY KEYS</button>
+  </div>
+
+  <!-- EVERYONE: key list (owner sees all, seller sees own) -->
+  <div class="card">
+   <h2 id="listTitle">KEYS <span id="total" style="color:#aaa4c9"></span></h2>
+   <div class="filter">
+    <input id="search" placeholder="Search key" autocapitalize="characters">
+    <button id="refreshBtn" class="btn small ghost">REFRESH</button>
+   </div>
+   <p id="listMsg" class="msg"></p>
+   <div id="list"></div>
+  </div>
+ </div>
+
+ <!-- NO ACCESS -->
+ <div id="denied" class="card hidden">
+  <h2>NO ACCESS</h2>
+  <p id="deniedText" class="meta">This account has no access, is disabled, or has expired. Contact the owner to renew.</p>
+  <button id="logoutBtn2" class="btn ghost">LOG OUT</button>
+ </div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+import { getAuth, initializeAuth, inMemoryPersistence, signInWithEmailAndPassword,
+         createUserWithEmailAndPassword, onAuthStateChanged, signOut }
+  from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, writeBatch, updateDoc,
+         deleteDoc, query, where, Timestamp, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDVMBnPcoYhPETcWdumwOapeCL4CL9KkpQ",
+  authDomain: "aim-key-panel.firebaseapp.com",
+  projectId: "aim-key-panel",
+  storageBucket: "aim-key-panel.firebasestorage.app",
+  messagingSenderId: "924992222369",
+  appId: "1:924992222369:web:4d9024327ee31d1fd0ece0"
+};
+
+// Only decides which screen to show. Real protection is in Firestore rules.
+const OWNER_UID = "5zxeAoPYL6TJuaRyDdLCZR9pQJa2";
+const PAGE = "seller"; // "owner" for admin.html, "seller" for seller.html
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// Second, separate login used only to create seller accounts,
+// so the owner stays logged in while creating them.
+const creatorApp = initializeApp(firebaseConfig, "creator");
+const creatorAuth = initializeAuth(creatorApp, { persistence: inMemoryPersistence });
+
+const $ = id => document.getElementById(id);
+let role = null, me = null, allKeys = [];
+
+function msg(el, text, type){ el.textContent = text; el.className = "msg " + (type || ""); }
+function show(id){ ["loginBox","dash","denied"].forEach(x => $(x).classList.toggle("hidden", x !== id)); }
+
+/* ---------- LOGIN & ROLE ---------- */
+onAuthStateChanged(auth, async user => {
+  if (!user){ role = null; show("loginBox"); return; }
+  me = user;
+  if (user.uid === OWNER_UID){
+    role = "owner";
+  } else {
+    try {
+      const r = await getDoc(doc(db, "resellers", user.uid));
+      const rd = r.exists() ? r.data() : null;
+      role = (rd && rd.active === true && !sellerExpired(rd)) ? "seller" : null;
+    } catch { role = null; }
+  }
+  if (!role){ show("denied"); return; }
+  if (PAGE !== role){
+    $("deniedText").textContent = role === "seller"
+      ? "This is the owner panel. Please use your seller panel link."
+      : "This is the seller panel. Please use your owner panel link.";
+    show("denied"); return;
+  }
+
+  $("who").textContent = user.email;
+  if (role === "seller"){
+    const rd = (await getDoc(doc(db, "resellers", user.uid))).data();
+    $("who").textContent = user.email + " · Valid until: " + (rd.expiresAt ? fmt(rd.expiresAt) : "Lifetime");
+  }
+  $("panelLabel").textContent = role === "owner" ? "OWNER PANEL" : "SELLER PANEL";
+  $("listTitle").firstChild.textContent = role === "owner" ? "ALL KEYS " : "MY KEYS ";
+  document.querySelectorAll(".ownerOnly").forEach(e => e.classList.toggle("hidden", role !== "owner"));
+  show("dash");
+  loadKeys();
+  if (role === "owner") loadSellers();
+});
+
+$("loginBtn").onclick = async () => {
+  const email = $("email").value.trim(), pass = $("password").value;
+  if (!email || !pass){ msg($("loginMsg"), "Enter email and password.", "bad"); return; }
+  $("loginBtn").disabled = true;
+  try {
+    await signInWithEmailAndPassword(auth, email, pass);
+    $("password").value = ""; msg($("loginMsg"), "");
+  } catch {
+    msg($("loginMsg"), "Login failed. Check email and password.", "bad");
+  } finally { $("loginBtn").disabled = false; }
+};
+$("logoutBtn").onclick = () => signOut(auth);
+$("logoutBtn2").onclick = () => signOut(auth);
+
+/* ---------- RANDOM HELPERS ---------- */
+function rand(chars, n){
+  const b = new Uint32Array(n); crypto.getRandomValues(b);
+  let s = ""; for (let i = 0; i < n; i++) s += chars[b[i] % chars.length]; return s;
+}
+const KEY_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function randomKey(){ const s = rand(KEY_CHARS, 12); return "AIM-" + s.slice(0,4) + "-" + s.slice(4,8) + "-" + s.slice(8); }
+
+/* ---------- SELLERS (owner) ---------- */
+function addMonths(from, m){ const d = new Date(from); d.setMonth(d.getMonth() + m); return d; }
+function validLabel(v){ return v === "lifetime" ? "Lifetime" : (v === "1" ? "1 Month" : v === "12" ? "1 Year" : v + " Months"); }
+function sellerExpired(s){ return s.expiresAt && typeof s.expiresAt.toDate === "function" && s.expiresAt.toDate() <= new Date(); }
+$("genCred").onclick = () => {
+  const base = $("rName").value.trim().toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12) || "seller";
+  // .local addresses can never receive mail, so nobody can take over the account by email reset.
+  $("rEmail").value = base + rand("0123456789", 4) + "@elitehackers.local";
+  $("rPass").value = rand("abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789", 12);
+};
+
+$("createSeller").onclick = async () => {
+  const name = $("rName").value.trim();
+  const email = $("rEmail").value.trim().toLowerCase();
+  const pass = $("rPass").value;
+  if (!email || pass.length < 8){ msg($("sellerMsg"), "Enter an email and a password of at least 8 characters.", "bad"); return; }
+  $("createSeller").disabled = true;
+  msg($("sellerMsg"), "Creating...");
+  try {
+    const cred = await createUserWithEmailAndPassword(creatorAuth, email, pass);
+    const v = $("rValid").value;
+    const exp = v === "lifetime" ? null : Timestamp.fromDate(addMonths(Date.now(), Number(v)));
+    await setDoc(doc(db, "resellers", cred.user.uid), {
+      name: name || email, email, active: true, createdAt: serverTimestamp(),
+      validity: validLabel(v), expiresAt: exp
+    });
+    await signOut(creatorAuth);
+    $("sellerOut").textContent = "Panel: https://abhiram10-hub.github.io/aim-ai-license-panel/seller.html\nEmail: " + email + "\nPassword: " + pass + "\nValid until: " + (exp ? fmt(exp) : "Lifetime");
+    $("sellerOut").style.display = "block";
+    $("copySeller").classList.remove("hidden");
+    msg($("sellerMsg"), "Seller created.", "ok");
+    $("rName").value = ""; $("rEmail").value = ""; $("rPass").value = "";
+    loadSellers();
+  } catch (e){
+    const map = {
+      "auth/email-already-in-use": "This email is already used.",
+      "auth/invalid-email": "This email is not valid.",
+      "auth/weak-password": "Password is too weak."
+    };
+    msg($("sellerMsg"), map[e.code] || ("Could not create: " + (e.code || e.message)), "bad");
+  } finally { $("createSeller").disabled = false; }
+};
+
+$("copySeller").onclick = async () => {
+  try { await navigator.clipboard.writeText($("sellerOut").textContent); msg($("sellerMsg"), "Copied.", "ok"); }
+  catch { msg($("sellerMsg"), "Long-press the details to copy them.", "bad"); }
+};
+
+async function loadSellers(){
+  msg($("sListMsg"), "Loading...");
+  try {
+    const snap = await getDocs(collection(db, "resellers"));
+    const list = $("sList"); list.innerHTML = "";
+    $("sTotal").textContent = "(" + snap.size + ")";
+    msg($("sListMsg"), snap.size ? "" : "No sellers yet.");
+    snap.docs.forEach(d => {
+      const s = d.data();
+      const box = document.createElement("div"); box.className = "item";
+      const t = document.createElement("div");
+      const b = document.createElement("b"); b.textContent = s.name || s.email;
+      const tag = document.createElement("span");
+      const expd = sellerExpired(s);
+      tag.className = "tag " + (!s.active ? "t-off" : expd ? "t-exp" : "t-on");
+      tag.textContent = !s.active ? "DISABLED" : expd ? "EXPIRED" : "ACTIVE";
+      t.append(b, tag);
+      const meta = document.createElement("div"); meta.className = "meta";
+      meta.textContent = s.email + " · Valid until: " + (s.expiresAt ? fmt(s.expiresAt) : "Lifetime");
+      const act = document.createElement("div"); act.className = "actions";
+      const ext = document.createElement("select");
+      ext.style.width = "auto"; ext.style.padding = "8px";
+      [["1","+1 Month"],["3","+3 Months"],["5","+5 Months"],["12","+1 Year"],["lifetime","Lifetime"]]
+        .forEach(([v,l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; ext.append(o); });
+      const eBtn = document.createElement("button");
+      eBtn.className = "btn small ghost"; eBtn.textContent = "EXTEND";
+      eBtn.onclick = async () => {
+        eBtn.disabled = true;
+        try {
+          let newExp = null;
+          if (ext.value !== "lifetime"){
+            const base = (s.expiresAt && !expd) ? s.expiresAt.toDate() : new Date();
+            newExp = Timestamp.fromDate(addMonths(base, Number(ext.value)));
+          }
+          await updateDoc(doc(db, "resellers", d.id), { expiresAt: newExp, validity: newExp ? "Extended" : "Lifetime" });
+          loadSellers();
+        } catch (e){ msg($("sListMsg"), "Update failed: " + (e.code || e.message), "bad"); eBtn.disabled = false; }
+      };
+      const btn = document.createElement("button");
+      btn.className = "btn small " + (s.active ? "danger" : "ghost");
+      btn.textContent = s.active ? "DISABLE" : "ENABLE";
+      btn.onclick = async () => {
+        btn.disabled = true;
+        try { await updateDoc(doc(db, "resellers", d.id), { active: !s.active }); loadSellers(); }
+        catch (e){ msg($("sListMsg"), "Update failed: " + (e.code || e.message), "bad"); btn.disabled = false; }
+      };
+      act.append(ext, eBtn, btn);
+      box.append(t, meta, act);
+      list.append(box);
+    });
+  } catch (e){
+    msg($("sListMsg"), "Could not load sellers: " + (e.code || e.message), "bad");
+  }
+}
+
+/* ---------- GENERATE KEYS (owner + seller) ---------- */
+async function keyTaken(k){
+  try { return (await getDoc(doc(db, "Keys", k))).exists(); }
+  catch (e){ if (e.code === "permission-denied") return false; throw e; } // rules hide missing keys
+}
+
+$("genBtn").onclick = async () => {
+  const dur = $("duration").value;
+  const count = Math.max(1, Math.min(50, parseInt($("count").value) || 1));
+  $("genBtn").disabled = true;
+  msg($("genMsg"), "Generating...");
+  try {
+    const expires = dur === "lifetime" ? null
+      : Timestamp.fromDate(new Date(Date.now() + Number(dur) * 86400000));
+    const label = dur === "lifetime" ? "Lifetime" : (dur === "1" ? "1 Day" : dur + " Days");
+
+    const batch = writeBatch(db);
+    const made = [];
+    while (made.length < count){
+      const k = randomKey();
+      if (made.includes(k) || await keyTaken(k)) continue;
+      made.push(k);
+      batch.set(doc(db, "Keys", k), {
+        key: k,
+        active: true,
+        duration: label,
+        expiresAt: expires,
+        createdAt: serverTimestamp(),
+        createdBy: me.uid,
+        createdByEmail: me.email
+      });
+    }
+    await batch.commit();
+    $("genOut").textContent = made.join("\n");
+    $("genOut").style.display = "block";
+    $("copyBtn").classList.remove("hidden");
+    msg($("genMsg"), made.length + " key(s) created (" + label + ").", "ok");
+    loadKeys();
+  } catch (e){
+    console.error(e);
+    msg($("genMsg"), "Could not create keys: " + (e.code || e.message), "bad");
+  } finally { $("genBtn").disabled = false; }
+};
+
+$("copyBtn").onclick = async () => {
+  try { await navigator.clipboard.writeText($("genOut").textContent); msg($("genMsg"), "Copied.", "ok"); }
+  catch { msg($("genMsg"), "Long-press the keys to copy them.", "bad"); }
+};
+
+/* ---------- KEY LIST ---------- */
+function fmt(ts){
+  if (!ts || typeof ts.toDate !== "function") return "Lifetime";
+  return ts.toDate().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+}
+
+async function loadKeys(){
+  msg($("listMsg"), "Loading...");
+  try {
+    const q = role === "owner"
+      ? collection(db, "Keys")
+      : query(collection(db, "Keys"), where("createdBy", "==", me.uid));
+    const snap = await getDocs(q);
+    allKeys = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    allKeys.sort((a,b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+    msg($("listMsg"), "");
+    render();
+  } catch (e){
+    console.error(e);
+    msg($("listMsg"), "Could not load keys: " + (e.code || e.message), "bad");
+  }
+}
+
+function render(){
+  const q = $("search").value.trim().toUpperCase();
+  const list = $("list"); list.innerHTML = "";
+  const shown = allKeys.filter(k => !q || k.id.toUpperCase().includes(q));
+  $("total").textContent = "(" + allKeys.length + ")";
+  if (!shown.length){ list.innerHTML = '<p class="meta">No keys found.</p>'; return; }
+
+  shown.forEach(k => {
+    const expired = k.expiresAt?.toDate && k.expiresAt.toDate() <= new Date();
+    const box = document.createElement("div"); box.className = "item";
+
+    const title = document.createElement("div");
+    const b = document.createElement("b"); b.textContent = k.id;
+    const tag = document.createElement("span");
+    if (expired){ tag.className = "tag t-exp"; tag.textContent = "EXPIRED"; }
+    else if (k.active === true){ tag.className = "tag t-on"; tag.textContent = "ACTIVE"; }
+    else { tag.className = "tag t-off"; tag.textContent = "OFF"; }
+    title.append(b, tag);
+
+    const meta = document.createElement("div"); meta.className = "meta";
+    meta.textContent = (k.duration || "-") + " · Expires: " + fmt(k.expiresAt)
+      + (role === "owner" ? " · By: " + (k.createdByEmail || "owner") : "");
+
+    const act = document.createElement("div"); act.className = "actions";
+
+    const cBtn = document.createElement("button");
+    cBtn.className = "btn small ghost"; cBtn.textContent = "COPY";
+    cBtn.onclick = () => navigator.clipboard.writeText(k.id).then(() => { cBtn.textContent = "COPIED"; });
+    act.append(cBtn);
+
+    if (role === "owner"){
+      const tBtn = document.createElement("button");
+      tBtn.className = "btn small ghost";
+      tBtn.textContent = k.active === true ? "DEACTIVATE" : "ACTIVATE";
+      tBtn.onclick = async () => {
+        tBtn.disabled = true;
+        try { await updateDoc(doc(db, "Keys", k.id), { active: !(k.active === true) }); await loadKeys(); }
+        catch (e){ msg($("listMsg"), "Update failed: " + (e.code || e.message), "bad"); tBtn.disabled = false; }
+      };
+      const dBtn = document.createElement("button");
+      dBtn.className = "btn small danger"; dBtn.textContent = "DELETE";
+      dBtn.onclick = async () => {
+        if (!confirm("Delete " + k.id + "? This cannot be undone.")) return;
+        dBtn.disabled = true;
+        try { await deleteDoc(doc(db, "Keys", k.id)); await loadKeys(); }
+        catch (e){ msg($("listMsg"), "Delete failed: " + (e.code || e.message), "bad"); dBtn.disabled = false; }
+      };
+      act.append(tBtn, dBtn);
+    }
+
+    box.append(title, meta, act);
+    list.append(box);
+  });
+}
+
+$("search").oninput = render;
+$("refreshBtn").onclick = loadKeys;
+</script>
+<script>
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>

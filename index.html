@@ -134,6 +134,10 @@ hr{border:0;height:1px;margin:25px 0 20px;background:linear-gradient(90deg,trans
 .footer{margin-top:22px;color:#aaa0c8;font-size:11px;letter-spacing:2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
+<link rel="manifest" href="manifest-customer.json">
+<meta name="theme-color" content="#070711">
+<link rel="icon" href="icon-customer-192.png">
+<link rel="apple-touch-icon" href="icon-customer-192.png">
 </head>
 
 <body>
@@ -283,6 +287,10 @@ const firebaseConfig = {
   appId: "1:924992222369:web:4d9024327ee31d1fd0ece0"
 };
 
+// Where customers go after a successful key check.
+// To use a private VIP channel later, paste its invite link here.
+const ACCESS_LINK = "https://t.me/playelitehackers";
+
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
@@ -312,6 +320,11 @@ function readExpiry(v){
     return isNaN(d) ? undefined : d;
   }
   return undefined;
+}
+
+function openAccess(){
+  // Show the green message briefly, then go straight to Telegram.
+  setTimeout(() => { window.location.href = ACCESS_LINK; }, 1200);
 }
 
 function formatDate(d){
@@ -368,6 +381,7 @@ async function verify(){
     } else {
       show("ok", "LICENSE ACTIVE", "Lifetime license.");
     }
+    openAccess();
 
   } catch (err){
     // The rules deny reads of keys that do not exist, so that also lands here.
@@ -385,6 +399,9 @@ async function verify(){
 
 btn.addEventListener("click", verify);
 input.addEventListener("keydown", e => { if (e.key === "Enter") verify(); });
+</script>
+<script>
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
 </html>

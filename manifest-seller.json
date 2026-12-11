@@ -1,0 +1,31 @@
+{
+ "id": "./seller.html",
+ "name": "EH Seller Panel",
+ "short_name": "EH Seller",
+ "start_url": "./seller.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#070711",
+ "theme_color": "#070711",
+ "icons": [
+  {
+   "src": "icon-seller-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-seller-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-seller-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
