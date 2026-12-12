@@ -172,7 +172,8 @@ const firebaseConfig = {
 const OWNER_UID = "5zxeAoPYL6TJuaRyDdLCZR9pQJa2";
 const PAGE = "owner"; // "owner" for admin.html, "seller" for seller.html
 
-const app = initializeApp(firebaseConfig);
+// Named app = its own saved login, so Owner and Seller apps never log each other out.
+const app = initializeApp(firebaseConfig, "owner-panel");
 const auth = getAuth(app);
 const db = getFirestore(app);
 
@@ -191,6 +192,7 @@ function show(id){ ["loginBox","dash","denied"].forEach(x => $(x).classList.togg
 onAuthStateChanged(auth, async user => {
   if (!user){ role = null; show("loginBox"); return; }
   me = user;
+  let why = "";
   if (user.uid === OWNER_UID){
     role = "owner";
   } else {
@@ -198,9 +200,12 @@ onAuthStateChanged(auth, async user => {
       const r = await getDoc(doc(db, "resellers", user.uid));
       const rd = r.exists() ? r.data() : null;
       role = (rd && rd.active === true && !sellerExpired(rd)) ? "seller" : null;
-    } catch { role = null; }
+      if (!rd) why = "No seller record found for " + user.email + ".";
+      else if (rd.active !== true) why = "This seller account is disabled.";
+      else if (sellerExpired(rd)) why = "This seller account has expired.";
+    } catch (e) { role = null; why = "Could not read seller record (" + (e.code || e.message) + "). The owner must publish the latest Firestore rules."; }
   }
-  if (!role){ show("denied"); return; }
+  if (!role){ $("deniedText").textContent = why || "This account has no access."; show("denied"); return; }
   if (PAGE !== role){
     $("deniedText").textContent = role === "seller"
       ? "This is the owner panel. Please use your seller panel link."
