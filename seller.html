@@ -9,7 +9,30 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{min-height:100vh;padding:18px;color:#fff;font-family:'Rajdhani',sans-serif;background:#070711}
-.wrap{max-width:520px;margin:0 auto}
+.wrap{max-width:520px;margin:0 auto;position:relative;z-index:2}
+#rain,#tunnel{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#rain{opacity:.5}
+/* Moving neon floor grid */
+.grid{
+ position:fixed;left:-50%;right:-50%;bottom:0;height:45vh;z-index:0;pointer-events:none;
+ background-image:
+  linear-gradient(#a45cff66 1px,transparent 1px),
+  linear-gradient(90deg,#00dcff55 1px,transparent 1px);
+ background-size:60px 60px;
+ transform:perspective(300px) rotateX(70deg);transform-origin:bottom;
+ animation:gridRun 1.2s linear infinite;
+ -webkit-mask-image:linear-gradient(to top,#000 10%,transparent 90%);
+ mask-image:linear-gradient(to top,#000 10%,transparent 90%);
+}
+@keyframes gridRun{to{background-position:0 60px}}
+/* Scan line sweeping down the screen */
+.scan{
+ position:fixed;left:0;right:0;top:0;height:120px;z-index:1;pointer-events:none;
+ background:linear-gradient(to bottom,transparent,#00dcff14,transparent);
+ animation:scan 6s linear infinite;will-change:transform;
+}
+@keyframes scan{from{transform:translateY(-120px)}to{transform:translateY(100vh)}}
+@media (prefers-reduced-motion:reduce){.grid,.scan{animation:none!important}}
 .card{background:rgba(13,12,29,.94);border:1px solid #8654c9;border-radius:18px;padding:20px;margin-bottom:16px;box-shadow:0 0 22px #8b35ff44}
 h1{font-family:'Orbitron',sans-serif;font-size:22px;letter-spacing:3px;text-align:center;
  background:linear-gradient(90deg,#c18aff,#48eaff,#ffbd60);color:transparent;-webkit-background-clip:text;background-clip:text}
@@ -48,6 +71,9 @@ input:focus,select:focus{border-color:#35dcff}
 <link rel="apple-touch-icon" href="icon-seller-192.png">
 </head>
 <body>
+<canvas id="rain"></canvas>
+<canvas id="tunnel"></canvas>
+<div class="scan"></div>
 <div class="wrap">
 
  <div class="card">
@@ -149,6 +175,99 @@ input:focus,select:focus{border-color:#35dcff}
  </div>
 
 </div>
+
+<!-- Cyber tunnel + digital rain background (light version) -->
+<script>
+(function(){
+ const rainC=document.getElementById("rain"), tunC=document.getElementById("tunnel");
+ const rctx=rainC.getContext("2d"), tctx=tunC.getContext("2d");
+ const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const CH="01ABCDEF<>/|=+*#", FS=20, SIDES=6, SCALE=0.5;   // canvases are drawn at half size and stretched
+ let RINGS=12, rainOn=true;
+ let W,H,cx,cy,cols=[],boost=0,t=0,last=0,lastDraw=0,avg=0,slow=0;
+
+ function size(){
+  W=window.innerWidth;H=window.innerHeight;cx=W/2;cy=H/2;
+  [rainC,tunC].forEach(c=>{c.width=Math.round(W*SCALE);c.height=Math.round(H*SCALE)});
+  rctx.setTransform(SCALE,0,0,SCALE,0,0);tctx.setTransform(SCALE,0,0,SCALE,0,0);
+  rctx.fillStyle="#070711";rctx.fillRect(0,0,W,H);
+  cols=Array.from({length:Math.ceil(W/FS)},()=>Math.random()*H/FS);
+ }
+
+ function hex(r,rot){
+  const p=[];
+  for(let i=0;i<SIDES;i++){const a=rot+i*Math.PI*2/SIDES;p.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r])}
+  return p;
+ }
+
+ function drawTunnel(){
+  tctx.clearRect(0,0,W,H);
+  const maxR=Math.hypot(W,H)*0.75, rings=[];
+  for(let k=0;k<RINGS;k++){
+   const z=((k/RINGS)+t*0.1)%1;               // 0 = far, 1 = near
+   rings.push({z,pts:hex(Math.pow(z,2.6)*maxR+4,t*0.3+z*1.6)});
+  }
+  rings.sort((a,b)=>a.z-b.z);
+  tctx.lineCap="round";tctx.lineJoin="round";
+  for(let k=0;k<rings.length;k++){
+   const a=rings[k];
+   const hue=230+48*Math.sin(t*0.5+a.z*3);
+   const alpha=0.8*Math.min(1,a.z*1.6)*(1-Math.max(0,(a.z-0.85)/0.15));
+   tctx.strokeStyle="hsl("+hue+",100%,62%)";
+   tctx.beginPath();
+   a.pts.forEach((p,i)=>i?tctx.lineTo(p[0],p[1]):tctx.moveTo(p[0],p[1]));
+   tctx.closePath();
+   // soft glow = one wide faint pass, then one bright thin pass (no shadowBlur: too slow on phones)
+   tctx.globalAlpha=alpha*0.22;tctx.lineWidth=2+a.z*9;tctx.stroke();
+   tctx.globalAlpha=alpha;tctx.lineWidth=0.8+a.z*2.6;tctx.stroke();
+   if(k>0){
+    const b=rings[k-1];
+    tctx.globalAlpha=alpha*0.5;tctx.lineWidth=0.6+a.z*1.1;
+    tctx.beginPath();
+    for(let i=0;i<SIDES;i++){tctx.moveTo(b.pts[i][0],b.pts[i][1]);tctx.lineTo(a.pts[i][0],a.pts[i][1])}
+    tctx.stroke();
+   }
+  }
+  tctx.globalAlpha=1;
+ }
+
+ function drawRain(){
+  rctx.fillStyle="rgba(7,7,17,0.2)";rctx.fillRect(0,0,W,H);
+  rctx.font=FS+"px monospace";
+  for(let i=0;i<cols.length;i++){
+   const y=cols[i]*FS;
+   rctx.fillStyle=(i%5===0)?"#ffffff":(i%2?"#8a4bff":"#18d9ff");
+   rctx.fillText(CH[(Math.random()*CH.length)|0],i*FS,y);
+   if(y>H&&Math.random()>0.975)cols[i]=0;
+   else cols[i]+=(0.3+(i%3)*0.12)*(1+boost);
+  }
+ }
+
+ function frame(now){
+  requestAnimationFrame(frame);
+  if(document.hidden)return;
+  if(now-lastDraw<33)return;                  // 30 frames per second is plenty
+  const dt=Math.min(0.1,(now-(last||now))/1000);last=now;lastDraw=now;
+  t+=dt*1.2*(1+boost*0.8);boost*=0.94;
+
+  const t0=performance.now();
+  if(rainOn)drawRain();
+  drawTunnel();
+  const cost=performance.now()-t0;
+
+  // auto-lighten on slow phones: first drop the rain, then use fewer rings
+  avg=avg*0.9+cost*0.1;
+  if(avg>14){ if(++slow>40){ slow=0; if(rainOn){rainOn=false;rctx.clearRect(0,0,W,H);rainC.style.display="none"} else if(RINGS>7){RINGS=7} } }
+  else slow=0;
+ }
+
+ window.addEventListener("resize",()=>{size();if(reduce){t=3;drawTunnel()}});
+ size();
+ if(reduce){t=3;drawTunnel()}else{requestAnimationFrame(frame)}
+
+ document.addEventListener("click",e=>{if(e.target.closest("button"))boost=4});
+})();
+</script>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
