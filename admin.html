@@ -41,6 +41,21 @@ input:focus,select:focus{border-color:#35dcff}
 .hidden{display:none!important}
 .filter{display:flex;gap:8px;margin-bottom:6px}
 .warn{font-size:13px;color:#ffbd60;margin-top:8px}
+body{padding-bottom:100px}
+.pane{display:none}.pane.active{display:block}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;gap:6px;background:#0d0c1d;
+ border-top:1px solid #8654c9;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+.nav button{flex:1;background:none;border:0;color:#aaa4c9;font-family:'Orbitron',sans-serif;font-size:10px;
+ letter-spacing:1px;padding:9px 4px;border-radius:10px;cursor:pointer}
+.nav button span{display:block;font-size:19px;margin-bottom:3px}
+.nav button.active{color:#48eaff;background:#1b1930;box-shadow:0 0 12px #00dcff33}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+.stat{background:#0e0d1c;border:1px solid #2c2650;border-radius:12px;padding:14px 8px;text-align:center}
+.stat b{display:block;font-family:'Orbitron',sans-serif;font-size:28px;line-height:1.2}
+.stat small{color:#aaa4c9;font-size:12px;letter-spacing:1px}
+.s-all b{color:#48eaff}.s-on b{color:#27e9b4}.s-off b{color:#ff5c7a}.s-exp b{color:#ffbd60}
+.drow{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #2c2650;font-size:15px}
+.bulk{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
 </style>
 <link rel="manifest" href="manifest-owner.json">
 <meta name="theme-color" content="#070711">
@@ -73,7 +88,7 @@ input:focus,select:focus{border-color:#35dcff}
    <button id="logoutBtn" class="btn small ghost">LOG OUT</button>
   </div>
 
-  <!-- OWNER ONLY: sellers -->
+  <div id="pane-sellers" class="pane active">
   <div class="card ownerOnly">
    <h2>CREATE SELLER ACCOUNT</h2>
    <label>Seller name</label>
@@ -99,12 +114,14 @@ input:focus,select:focus{border-color:#35dcff}
   </div>
 
   <div class="card ownerOnly">
-   <h2>SELLERS <span id="sTotal" style="color:#aaa4c9"></span></h2>
+   <h2>ALL SELLERS <span id="sTotal" style="color:#aaa4c9"></span></h2>
    <p id="sListMsg" class="msg"></p>
    <div id="sList"></div>
   </div>
 
-  <!-- EVERYONE: generate -->
+  </div><!-- /pane-sellers -->
+
+  <div id="pane-keys" class="pane">
   <div class="card">
    <h2>GENERATE KEYS</h2>
    <div class="row">
@@ -136,8 +153,33 @@ input:focus,select:focus{border-color:#35dcff}
     <input id="search" placeholder="Search key" autocapitalize="characters">
     <button id="refreshBtn" class="btn small ghost">REFRESH</button>
    </div>
+   <div class="bulk ownerOnly">
+    <button id="delExpired" class="btn small danger">DELETE ALL EXPIRED</button>
+    <button id="delOff" class="btn small danger">DELETE ALL DEACTIVATED</button>
+   </div>
    <p id="listMsg" class="msg"></p>
    <div id="list"></div>
+  </div>
+  </div><!-- /pane-keys -->
+
+  <div id="pane-stats" class="pane">
+   <div class="card">
+    <h2>KEYS</h2>
+    <div id="statKeys" class="stats"></div>
+    <h2 style="margin-top:16px">KEYS BY DURATION</h2>
+    <div id="statDur"></div>
+   </div>
+   <div class="card">
+    <h2>SELLERS</h2>
+    <div id="statSellers" class="stats"></div>
+    <button id="statRefresh" class="btn small ghost" style="margin-top:12px">REFRESH</button>
+   </div>
+  </div><!-- /pane-stats -->
+
+  <div class="nav">
+   <button data-tab="sellers" class="active"><span>&#128101;</span>SELLERS</button>
+   <button data-tab="keys"><span>&#128273;</span>KEYS</button>
+   <button data-tab="stats"><span>&#128202;</span>STATS</button>
   </div>
  </div>
 
@@ -296,59 +338,87 @@ $("copySeller").onclick = async () => {
   catch { msg($("sellerMsg"), "Long-press the details to copy them.", "bad"); }
 };
 
+let sellersCache = [];
+
 async function loadSellers(){
   msg($("sListMsg"), "Loading...");
   try {
     const snap = await getDocs(collection(db, "resellers"));
-    const list = $("sList"); list.innerHTML = "";
-    $("sTotal").textContent = "(" + snap.size + ")";
-    msg($("sListMsg"), snap.size ? "" : "No sellers yet.");
-    snap.docs.forEach(d => {
-      const s = d.data();
-      const box = document.createElement("div"); box.className = "item";
-      const t = document.createElement("div");
-      const b = document.createElement("b"); b.textContent = s.name || s.email;
-      const tag = document.createElement("span");
-      const expd = sellerExpired(s);
-      tag.className = "tag " + (!s.active ? "t-off" : expd ? "t-exp" : "t-on");
-      tag.textContent = !s.active ? "DISABLED" : expd ? "EXPIRED" : "ACTIVE";
-      t.append(b, tag);
-      const meta = document.createElement("div"); meta.className = "meta";
-      meta.textContent = s.email + " · Valid until: " + (s.expiresAt ? fmt(s.expiresAt) : "Lifetime");
-      const act = document.createElement("div"); act.className = "actions";
-      const ext = document.createElement("select");
-      ext.style.width = "auto"; ext.style.padding = "8px";
-      [["1","+1 Month"],["3","+3 Months"],["5","+5 Months"],["12","+1 Year"],["lifetime","Lifetime"]]
-        .forEach(([v,l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; ext.append(o); });
-      const eBtn = document.createElement("button");
-      eBtn.className = "btn small ghost"; eBtn.textContent = "EXTEND";
-      eBtn.onclick = async () => {
-        eBtn.disabled = true;
-        try {
-          let newExp = null;
-          if (ext.value !== "lifetime"){
-            const base = (s.expiresAt && !expd) ? s.expiresAt.toDate() : new Date();
-            newExp = Timestamp.fromDate(addMonths(base, Number(ext.value)));
-          }
-          await updateDoc(doc(db, "resellers", d.id), { expiresAt: newExp, validity: newExp ? "Extended" : "Lifetime" });
-          loadSellers();
-        } catch (e){ msg($("sListMsg"), "Update failed: " + (e.code || e.message), "bad"); eBtn.disabled = false; }
-      };
-      const btn = document.createElement("button");
-      btn.className = "btn small " + (s.active ? "danger" : "ghost");
-      btn.textContent = s.active ? "DISABLE" : "ENABLE";
-      btn.onclick = async () => {
-        btn.disabled = true;
-        try { await updateDoc(doc(db, "resellers", d.id), { active: !s.active }); loadSellers(); }
-        catch (e){ msg($("sListMsg"), "Update failed: " + (e.code || e.message), "bad"); btn.disabled = false; }
-      };
-      act.append(ext, eBtn, btn);
-      box.append(t, meta, act);
-      list.append(box);
-    });
+    sellersCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    sellersCache.sort((a,b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+    msg($("sListMsg"), "");
+    renderSellers(); renderStats();
   } catch (e){
     msg($("sListMsg"), "Could not load sellers: " + (e.code || e.message), "bad");
   }
+}
+
+function renderSellers(){
+  const list = $("sList"); list.innerHTML = "";
+  $("sTotal").textContent = "(" + sellersCache.length + ")";
+  if (!sellersCache.length){ list.innerHTML = '<p class="meta">No sellers yet.</p>'; return; }
+
+  sellersCache.forEach(s => {
+    const expd = sellerExpired(s);
+    const made = allKeys.filter(k => k.createdBy === s.id).length;
+    const box = document.createElement("div"); box.className = "item";
+
+    const t = document.createElement("div");
+    const b = document.createElement("b"); b.textContent = s.name || s.email;
+    const tag = document.createElement("span");
+    tag.className = "tag " + (s.active !== true ? "t-off" : expd ? "t-exp" : "t-on");
+    tag.textContent = s.active !== true ? "DISABLED" : expd ? "EXPIRED" : "ACTIVE";
+    t.append(b, tag);
+
+    const meta = document.createElement("div"); meta.className = "meta";
+    meta.textContent = s.email + " · Plan: " + (s.validity || "-")
+      + " · Valid until: " + (s.expiresAt ? fmt(s.expiresAt) : "Lifetime")
+      + " · Keys made: " + made;
+
+    const act = document.createElement("div"); act.className = "actions";
+
+    const ext = document.createElement("select");
+    ext.style.width = "auto"; ext.style.padding = "8px";
+    [["1","+1 Month"],["3","+3 Months"],["5","+5 Months"],["12","+1 Year"],["lifetime","Lifetime"]]
+      .forEach(([v,l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; ext.append(o); });
+
+    const eBtn = document.createElement("button");
+    eBtn.className = "btn small ghost"; eBtn.textContent = "EXTEND";
+    eBtn.onclick = async () => {
+      eBtn.disabled = true;
+      try {
+        let newExp = null;
+        if (ext.value !== "lifetime"){
+          const base = (s.expiresAt && !expd) ? s.expiresAt.toDate() : new Date();
+          newExp = Timestamp.fromDate(addMonths(base, Number(ext.value)));
+        }
+        await updateDoc(doc(db, "resellers", s.id), { expiresAt: newExp, validity: newExp ? "Extended" : "Lifetime" });
+        loadSellers();
+      } catch (e){ msg($("sListMsg"), "Update failed: " + (e.code || e.message), "bad"); eBtn.disabled = false; }
+    };
+
+    const tBtn = document.createElement("button");
+    tBtn.className = "btn small " + (s.active === true ? "ghost" : "ghost");
+    tBtn.textContent = s.active === true ? "DISABLE" : "ENABLE";
+    tBtn.onclick = async () => {
+      tBtn.disabled = true;
+      try { await updateDoc(doc(db, "resellers", s.id), { active: !(s.active === true) }); loadSellers(); }
+      catch (e){ msg($("sListMsg"), "Update failed: " + (e.code || e.message), "bad"); tBtn.disabled = false; }
+    };
+
+    const dBtn = document.createElement("button");
+    dBtn.className = "btn small danger"; dBtn.textContent = "DELETE";
+    dBtn.onclick = async () => {
+      if (!confirm("Delete seller " + (s.name || s.email) + "?\n\nThey will no longer be able to log in. Keys they already made stay active.")) return;
+      dBtn.disabled = true;
+      try { await deleteDoc(doc(db, "resellers", s.id)); loadSellers(); }
+      catch (e){ msg($("sListMsg"), "Delete failed: " + (e.code || e.message), "bad"); dBtn.disabled = false; }
+    };
+
+    act.append(ext, eBtn, tBtn, dBtn);
+    box.append(t, meta, act);
+    list.append(box);
+  });
 }
 
 /* ---------- GENERATE KEYS (owner + seller) ---------- */
@@ -405,6 +475,7 @@ function fmt(ts){
   if (!ts || typeof ts.toDate !== "function") return "Lifetime";
   return ts.toDate().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 }
+function isExpired(k){ return !!(k.expiresAt && k.expiresAt.toDate && k.expiresAt.toDate() <= new Date()); }
 
 async function loadKeys(){
   msg($("listMsg"), "Loading...");
@@ -417,6 +488,7 @@ async function loadKeys(){
     allKeys.sort((a,b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
     msg($("listMsg"), "");
     render();
+    if (role === "owner"){ renderSellers(); renderStats(); }
   } catch (e){
     console.error(e);
     msg($("listMsg"), "Could not load keys: " + (e.code || e.message), "bad");
@@ -431,19 +503,20 @@ function render(){
   if (!shown.length){ list.innerHTML = '<p class="meta">No keys found.</p>'; return; }
 
   shown.forEach(k => {
-    const expired = k.expiresAt?.toDate && k.expiresAt.toDate() <= new Date();
+    const expired = isExpired(k);
     const box = document.createElement("div"); box.className = "item";
 
     const title = document.createElement("div");
     const b = document.createElement("b"); b.textContent = k.id;
     const tag = document.createElement("span");
-    if (expired){ tag.className = "tag t-exp"; tag.textContent = "EXPIRED"; }
-    else if (k.active === true){ tag.className = "tag t-on"; tag.textContent = "ACTIVE"; }
-    else { tag.className = "tag t-off"; tag.textContent = "OFF"; }
+    if (k.active !== true){ tag.className = "tag t-off"; tag.textContent = "OFF"; }
+    else if (expired){ tag.className = "tag t-exp"; tag.textContent = "EXPIRED"; }
+    else { tag.className = "tag t-on"; tag.textContent = "ACTIVE"; }
     title.append(b, tag);
 
     const meta = document.createElement("div"); meta.className = "meta";
-    meta.textContent = (k.duration || "-") + " · Expires: " + fmt(k.expiresAt)
+    meta.textContent = (k.duration || "-") + " · Created: " + (k.createdAt?.toDate ? fmt(k.createdAt) : "-")
+      + " · Expires: " + fmt(k.expiresAt)
       + (role === "owner" ? " · By: " + (k.createdByEmail || "owner") : "");
 
     const act = document.createElement("div"); act.className = "actions";
@@ -478,12 +551,74 @@ function render(){
   });
 }
 
+/* bulk delete (owner) */
+async function bulkDelete(test, label){
+  const targets = allKeys.filter(test);
+  if (!targets.length){ msg($("listMsg"), "No " + label + " keys to delete.", "ok"); return; }
+  if (!confirm("Delete " + targets.length + " " + label + " key(s)? This cannot be undone.")) return;
+  try {
+    for (let i = 0; i < targets.length; i += 400){
+      const batch = writeBatch(db);
+      targets.slice(i, i + 400).forEach(k => batch.delete(doc(db, "Keys", k.id)));
+      await batch.commit();
+    }
+    msg($("listMsg"), targets.length + " key(s) deleted.", "ok");
+    await loadKeys();
+  } catch (e){ msg($("listMsg"), "Delete failed: " + (e.code || e.message), "bad"); }
+}
+$("delExpired").onclick = () => bulkDelete(k => k.active === true && isExpired(k), "expired");
+$("delOff").onclick = () => bulkDelete(k => k.active !== true, "deactivated");
+
+/* ---------- STATS ---------- */
+function statBox(cls, n, label){
+  return '<div class="stat ' + cls + '"><b>' + Number(n) + '</b><small>' + label + '</small></div>';
+}
+function renderStats(){
+  let on = 0, off = 0, exp = 0; const byDur = {};
+  allKeys.forEach(k => {
+    if (k.active !== true) off++; else if (isExpired(k)) exp++; else on++;
+    const d = k.duration || "-"; byDur[d] = (byDur[d] || 0) + 1;
+  });
+  $("statKeys").innerHTML =
+    statBox("s-all", allKeys.length, "TOTAL KEYS") + statBox("s-on", on, "ACTIVE") +
+    statBox("s-off", off, "DEACTIVATED") + statBox("s-exp", exp, "EXPIRED");
+
+  const dur = $("statDur"); dur.innerHTML = "";
+  const names = Object.keys(byDur);
+  if (!names.length) dur.innerHTML = '<p class="meta">No keys yet.</p>';
+  names.forEach(n => {
+    const row = document.createElement("div"); row.className = "drow";
+    const a = document.createElement("span"); a.textContent = n;
+    const c = document.createElement("b"); c.textContent = byDur[n];
+    row.append(a, c); dur.append(row);
+  });
+
+  let sOn = 0, sOff = 0, sExp = 0;
+  sellersCache.forEach(s => {
+    if (s.active !== true) sOff++; else if (sellerExpired(s)) sExp++; else sOn++;
+  });
+  $("statSellers").innerHTML =
+    statBox("s-all", sellersCache.length, "TOTAL SELLERS") + statBox("s-on", sOn, "ACTIVE") +
+    statBox("s-off", sOff, "DISABLED") + statBox("s-exp", sExp, "EXPIRED");
+}
+$("statRefresh").onclick = () => { loadKeys(); loadSellers(); };
+
+/* ---------- BOTTOM TABS ---------- */
+document.querySelectorAll(".nav button").forEach(btn => {
+  btn.onclick = () => {
+    const t = btn.dataset.tab;
+    document.querySelectorAll(".pane").forEach(p => p.classList.toggle("active", p.id === "pane-" + t));
+    document.querySelectorAll(".nav button").forEach(x => x.classList.toggle("active", x === btn));
+    if (t === "stats"){ loadKeys(); loadSellers(); }
+    window.scrollTo(0, 0);
+  };
+});
+
 $("search").oninput = render;
 $("refreshBtn").onclick = loadKeys;
 </script>
 <script>
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
- <script src="bgm.js"></script>
 </body>
 </html>
