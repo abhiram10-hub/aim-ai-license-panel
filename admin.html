@@ -41,6 +41,9 @@ input:focus,select:focus{border-color:#35dcff}
 .hidden{display:none!important}
 .filter{display:flex;gap:8px;margin-bottom:6px}
 .warn{font-size:13px;color:#ffbd60;margin-top:8px}
+.live{font-family:'Orbitron',sans-serif;font-size:13px;letter-spacing:1px;color:#27e9b4}
+.live.expired{color:#ffbd60}
+
 body{padding-bottom:100px}
 .pane{display:none}.pane.active{display:block}
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;gap:6px;background:#0d0c1d;
@@ -176,10 +179,20 @@ body{padding-bottom:100px}
    </div>
   </div><!-- /pane-stats -->
 
+  <div id="pane-details" class="pane">
+   <div class="card">
+    <h2>SELLER DETAILS</h2>
+    <p id="detSummary" class="meta"></p>
+    <div id="detList"></div>
+    <button id="detRefresh" class="btn small ghost" style="margin-top:12px">REFRESH</button>
+   </div>
+  </div><!-- /pane-details -->
+
   <div class="nav">
    <button data-tab="sellers" class="active"><span>&#128101;</span>SELLERS</button>
    <button data-tab="keys"><span>&#128273;</span>KEYS</button>
    <button data-tab="stats"><span>&#128202;</span>STATS</button>
+   <button data-tab="details"><span>&#128203;</span>DETAILS</button>
   </div>
  </div>
 
@@ -347,7 +360,7 @@ async function loadSellers(){
     sellersCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     sellersCache.sort((a,b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
     msg($("sListMsg"), "");
-    renderSellers(); renderStats();
+    renderSellers(); renderStats(); renderDetails();
   } catch (e){
     msg($("sListMsg"), "Could not load sellers: " + (e.code || e.message), "bad");
   }
@@ -373,7 +386,8 @@ function renderSellers(){
     const meta = document.createElement("div"); meta.className = "meta";
     meta.textContent = s.email + " · Plan: " + (s.validity || "-")
       + " · Valid until: " + (s.expiresAt ? fmt(s.expiresAt) : "Lifetime")
-      + " · Keys made: " + made;
+      + " · Keys made: " + made
+      + " · Last login: " + (s.lastLoginAt?.toDate ? fmt(s.lastLoginAt) : "never");
 
     const act = document.createElement("div"); act.className = "actions";
 
@@ -477,6 +491,29 @@ function fmt(ts){
 }
 function isExpired(k){ return !!(k.expiresAt && k.expiresAt.toDate && k.expiresAt.toDate() <= new Date()); }
 
+/* ---------- LIVE COUNTDOWN (ticks every second) ---------- */
+function fmtLeft(ms){
+  if (ms <= 0) return "EXPIRED";
+  const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600),
+        m = Math.floor(s % 3600 / 60), sec = s % 60, p = n => String(n).padStart(2, "0");
+  return (d ? d + "d " : "") + p(h) + ":" + p(m) + ":" + p(sec);
+}
+function liveSpan(k){
+  const el = document.createElement("span");
+  if (k.active !== true){ el.textContent = "OFF"; return el; }
+  const ex = k.expiresAt && k.expiresAt.toDate ? k.expiresAt.toDate().getTime() : null;
+  if (ex === null){ el.textContent = "Lifetime ∞"; el.className = "live"; return el; }
+  el.className = "live"; el.dataset.exp = ex; el.textContent = fmtLeft(ex - Date.now());
+  return el;
+}
+setInterval(() => {
+  document.querySelectorAll("[data-exp]").forEach(el => {
+    const left = Number(el.dataset.exp) - Date.now();
+    el.textContent = fmtLeft(left);
+    el.classList.toggle("expired", left <= 0);
+  });
+}, 1000);
+
 async function loadKeys(){
   msg($("listMsg"), "Loading...");
   try {
@@ -488,7 +525,7 @@ async function loadKeys(){
     allKeys.sort((a,b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
     msg($("listMsg"), "");
     render();
-    if (role === "owner"){ renderSellers(); renderStats(); }
+    if (role === "owner"){ renderSellers(); renderStats(); renderDetails(); }
   } catch (e){
     console.error(e);
     msg($("listMsg"), "Could not load keys: " + (e.code || e.message), "bad");
@@ -546,7 +583,9 @@ function render(){
       act.append(tBtn, dBtn);
     }
 
-    box.append(title, meta, act);
+    const lv = document.createElement("div"); lv.className = "meta";
+    lv.append("Time left: ", liveSpan(k));
+    box.append(title, meta, lv, act);
     list.append(box);
   });
 }
@@ -603,13 +642,79 @@ function renderStats(){
 }
 $("statRefresh").onclick = () => { loadKeys(); loadSellers(); };
 
+/* ---------- SELLER DETAILS ---------- */
+const openSellers = new Set();
+function renderDetails(){
+  const box = $("detList"); box.innerHTML = "";
+  const loggedIn = sellersCache.filter(s => s.lastLoginAt).length;
+  $("detSummary").textContent = loggedIn + " of " + sellersCache.length + " sellers have logged in. Tap an email to see its keys.";
+  if (!sellersCache.length){ box.innerHTML = '<p class="meta">No sellers yet.</p>'; return; }
+
+  const rows = sellersCache.map(s => {
+    const mine = allKeys.filter(k => k.createdBy === s.id);
+    return { s, mine };
+  }).sort((a, b) => b.mine.length - a.mine.length);
+
+  rows.forEach(({ s, mine }) => {
+    const item = document.createElement("div"); item.className = "item";
+
+    const head = document.createElement("div");
+    head.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer";
+    const left = document.createElement("div");
+    const em = document.createElement("b"); em.textContent = s.email;
+    const tag = document.createElement("span");
+    tag.className = "tag " + (s.lastLoginAt ? "t-on" : "t-exp");
+    tag.textContent = s.lastLoginAt ? "LOGGED IN" : "NEVER LOGGED IN";
+    left.append(em, tag);
+    const right = document.createElement("div");
+    right.style.cssText = "white-space:nowrap;color:#48eaff;font-family:'Orbitron',sans-serif;font-size:12px";
+    head.append(left, right);
+
+    const body = document.createElement("div");
+    const info = document.createElement("div"); info.className = "meta";
+    info.style.marginTop = "10px";
+    info.textContent = (s.name || "-") + " · Last login: " + (s.lastLoginAt?.toDate ? fmt(s.lastLoginAt) : "never")
+      + " · Logins: " + (s.loginCount || 0) + " · Keys generated: " + mine.length;
+    body.append(info);
+
+    if (!mine.length){
+      const none = document.createElement("div"); none.className = "meta"; none.textContent = "No keys generated yet.";
+      body.append(none);
+    }
+    mine.forEach(k => {
+      const row = document.createElement("div");
+      row.style.cssText = "border-top:1px solid #2c2650;padding:8px 0";
+      const kt = document.createElement("div");
+      const kb = document.createElement("b"); kb.textContent = k.id;
+      const kg = document.createElement("span");
+      const ex = isExpired(k);
+      if (k.active !== true){ kg.className = "tag t-off"; kg.textContent = "OFF"; }
+      else if (ex){ kg.className = "tag t-exp"; kg.textContent = "EXPIRED"; }
+      else { kg.className = "tag t-on"; kg.textContent = "ACTIVE"; }
+      kt.append(kb, kg);
+      const km = document.createElement("div"); km.className = "meta"; km.style.margin = "4px 0 0";
+      km.append((k.duration || "-") + " · Created: " + (k.createdAt?.toDate ? fmt(k.createdAt) : "-") + " · Time left: ", liveSpan(k));
+      row.append(kt, km); body.append(row);
+    });
+
+    const open = () => openSellers.has(s.id);
+    const sync = () => { body.style.display = open() ? "block" : "none"; right.textContent = mine.length + " KEYS " + (open() ? "▲" : "▼"); };
+    head.onclick = () => { open() ? openSellers.delete(s.id) : openSellers.add(s.id); sync(); };
+    sync();
+
+    item.append(head, body);
+    box.append(item);
+  });
+}
+$("detRefresh").onclick = () => { loadKeys(); loadSellers(); };
+
 /* ---------- BOTTOM TABS ---------- */
 document.querySelectorAll(".nav button").forEach(btn => {
   btn.onclick = () => {
     const t = btn.dataset.tab;
     document.querySelectorAll(".pane").forEach(p => p.classList.toggle("active", p.id === "pane-" + t));
     document.querySelectorAll(".nav button").forEach(x => x.classList.toggle("active", x === btn));
-    if (t === "stats"){ loadKeys(); loadSellers(); }
+    if (t === "stats" || t === "details"){ loadKeys(); loadSellers(); }
     window.scrollTo(0, 0);
   };
 });

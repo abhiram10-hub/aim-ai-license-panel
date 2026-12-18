@@ -121,6 +121,8 @@ input::placeholder{color:#85809f}
 .result.ok strong{color:#27e9b4}
 .result.bad strong{color:#ff5c7a}
 
+.result .live{display:block;margin-top:6px;font-family:'Orbitron',sans-serif;font-size:20px;letter-spacing:2px;color:#27e9b4}
+.result .live.expired{color:#ffbd60}
 .note{margin-top:15px;color:#85809f;font-size:12px;letter-spacing:2px}
 hr{border:0;height:1px;margin:25px 0 20px;background:linear-gradient(90deg,transparent,#7653a8,transparent)}
 .links{display:flex;gap:12px}
@@ -294,11 +296,20 @@ const ACCESS_LINK = "https://t.me/playelitehackers";
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
+const SAVED = "eh_license_key";
+let currentKey = "";
+function clearSaved(){ try { localStorage.removeItem(SAVED); } catch {} }
+
 const input = document.getElementById("licenseKey");
 const btn = document.getElementById("verifyBtn");
 const box = document.getElementById("result");
 
 function show(type, title, text){
+  // Remember a good key; forget a key that is wrong, off or expired (not on network errors).
+  try {
+    if (type === "ok" && currentKey) localStorage.setItem(SAVED, currentKey);
+    else if (type === "bad" && ["INVALID KEY","KEY DISABLED","KEY EXPIRED","KEY ERROR"].includes(title)) localStorage.removeItem(SAVED);
+  } catch {}
   box.className = "result show " + type;
   box.innerHTML = "";
   const t = document.createElement("strong");
@@ -324,15 +335,37 @@ function readExpiry(v){
 
 function openAccess(){
   // Show the green message briefly, then go straight to Telegram.
-  setTimeout(() => { window.location.href = ACCESS_LINK; }, 1200);
+  setTimeout(() => { window.location.href = ACCESS_LINK; }, 2500);
 }
 
 function formatDate(d){
   return d.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 }
 
-async function verify(){
+function fmtLeft(ms){
+  if (ms <= 0) return "EXPIRED";
+  const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600),
+        m = Math.floor(s % 3600 / 60), sec = s % 60, p = n => String(n).padStart(2, "0");
+  return (d ? d + "d " : "") + p(h) + ":" + p(m) + ":" + p(sec);
+}
+function addCountdown(exp){
+  const label = document.createElement("span"); label.textContent = "TIME LEFT";
+  label.style.cssText = "display:block;margin-top:8px;font-size:12px;letter-spacing:2px;color:#aaa4c9";
+  const el = document.createElement("span");
+  el.className = "live"; el.dataset.exp = exp.getTime(); el.textContent = fmtLeft(exp.getTime() - Date.now());
+  box.append(label, el);
+}
+setInterval(() => {
+  document.querySelectorAll("[data-exp]").forEach(el => {
+    const left = Number(el.dataset.exp) - Date.now();
+    el.textContent = fmtLeft(left);
+    el.classList.toggle("expired", left <= 0);
+  });
+}, 1000);
+
+async function verify(auto){
   const key = input.value.trim().toUpperCase();
+  currentKey = key;
 
   if (!key){
     show("bad", "KEY REQUIRED", "Enter your license key, then tap Verify.");
@@ -376,12 +409,13 @@ async function verify(){
 
     if (exp){
       const daysLeft = Math.ceil((exp.getTime() - Date.now()) / 86400000);
-      show("ok", "LICENSE ACTIVE",
-        "Valid until " + formatDate(exp) + " (" + daysLeft + (daysLeft === 1 ? " day" : " days") + " left).");
+      show("ok", "LICENSE ACTIVE", "Valid until " + formatDate(exp) + ".");
+      addCountdown(exp);
     } else {
       show("ok", "LICENSE ACTIVE", "Lifetime license.");
     }
-    openAccess();
+    // Typing a key goes to Telegram; re-opening the app with a saved key just shows the live timer.
+    if (!auto) openAccess();
 
   } catch (err){
     // The rules deny reads of keys that do not exist, so that also lands here.
@@ -397,7 +431,13 @@ async function verify(){
   }
 }
 
-btn.addEventListener("click", verify);
+btn.addEventListener("click", () => verify(false));
+
+// Returning customer: re-check the saved key silently and go straight in if it is still valid.
+try {
+  const saved = localStorage.getItem(SAVED);
+  if (saved){ input.value = saved; verify(true); }
+} catch {}
 input.addEventListener("keydown", e => { if (e.key === "Enter") verify(); });
 </script>
 <script>

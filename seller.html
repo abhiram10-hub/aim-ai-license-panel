@@ -64,6 +64,9 @@ input:focus,select:focus{border-color:#35dcff}
 .hidden{display:none!important}
 .filter{display:flex;gap:8px;margin-bottom:6px}
 .warn{font-size:13px;color:#ffbd60;margin-top:8px}
+.live{font-family:'Orbitron',sans-serif;font-size:13px;letter-spacing:1px;color:#27e9b4}
+.live.expired{color:#ffbd60}
+
 </style>
 <link rel="manifest" href="manifest-seller.json">
 <meta name="theme-color" content="#070711">
@@ -275,7 +278,7 @@ import { getAuth, initializeAuth, inMemoryPersistence, signInWithEmailAndPasswor
          createUserWithEmailAndPassword, onAuthStateChanged, signOut }
   from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, writeBatch, updateDoc,
-         deleteDoc, query, where, Timestamp, serverTimestamp }
+         deleteDoc, query, where, Timestamp, serverTimestamp, increment }
   from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -319,6 +322,13 @@ onAuthStateChanged(auth, async user => {
       const r = await getDoc(doc(db, "resellers", user.uid));
       const rd = r.exists() ? r.data() : null;
       role = (rd && rd.active === true && !sellerExpired(rd)) ? "seller" : null;
+      // Let the owner see that this seller logged in (at most once every 10 minutes)
+      if (role === "seller" && PAGE === "seller"){
+        const lastMs = rd.lastLoginAt?.toMillis?.() || 0;
+        if (Date.now() - lastMs > 10 * 60 * 1000){
+          updateDoc(doc(db, "resellers", user.uid), { lastLoginAt: serverTimestamp(), loginCount: increment(1) }).catch(() => {});
+        }
+      }
       if (!rd) why = "No seller record found for " + user.email + ".";
       else if (rd.active !== true) why = "This seller account is disabled.";
       else if (sellerExpired(rd)) why = "This seller account has expired.";
@@ -525,6 +535,29 @@ function fmt(ts){
   return ts.toDate().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 }
 
+/* ---------- LIVE COUNTDOWN (ticks every second) ---------- */
+function fmtLeft(ms){
+  if (ms <= 0) return "EXPIRED";
+  const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600),
+        m = Math.floor(s % 3600 / 60), sec = s % 60, p = n => String(n).padStart(2, "0");
+  return (d ? d + "d " : "") + p(h) + ":" + p(m) + ":" + p(sec);
+}
+function liveSpan(k){
+  const el = document.createElement("span");
+  if (k.active !== true){ el.textContent = "OFF"; return el; }
+  const ex = k.expiresAt && k.expiresAt.toDate ? k.expiresAt.toDate().getTime() : null;
+  if (ex === null){ el.textContent = "Lifetime ∞"; el.className = "live"; return el; }
+  el.className = "live"; el.dataset.exp = ex; el.textContent = fmtLeft(ex - Date.now());
+  return el;
+}
+setInterval(() => {
+  document.querySelectorAll("[data-exp]").forEach(el => {
+    const left = Number(el.dataset.exp) - Date.now();
+    el.textContent = fmtLeft(left);
+    el.classList.toggle("expired", left <= 0);
+  });
+}, 1000);
+
 async function loadKeys(){
   msg($("listMsg"), "Loading...");
   try {
@@ -592,7 +625,9 @@ function render(){
       act.append(tBtn, dBtn);
     }
 
-    box.append(title, meta, act);
+    const lv = document.createElement("div"); lv.className = "meta";
+    lv.append("Time left: ", liveSpan(k));
+    box.append(title, meta, lv, act);
     list.append(box);
   });
 }
